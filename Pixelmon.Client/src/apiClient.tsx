@@ -1,6 +1,7 @@
 const apiBaseUrl = import.meta.env.VITE_API_URL;
 const authTokenKey = import.meta.env.VITE_AUTH_STORAGE_KEY;
 const refreshTokenKey = `${authTokenKey}_refresh`;
+export const workItemFiltersStorageKey = 'workItemFilters';
 
 let refreshRequest: Promise<boolean> | null = null;
 
@@ -47,4 +48,5 @@ export function storeAuthTokens(token: string, refreshToken: string) {
 export function clearAuthTokens() {
   sessionStorage.removeItem(authTokenKey);
   sessionStorage.removeItem(refreshTokenKey);
+  sessionStorage.removeItem(workItemFiltersStorageKey);
 }

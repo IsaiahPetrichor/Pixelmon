@@ -10,7 +10,7 @@ import WorkItemPopover from './WorkItemPopover';
 import './WorkItemList.css';
 import { VscAdd, VscTrash } from 'react-icons/vsc';
 import { FaEquals, FaNotEqual } from 'react-icons/fa';
-import { authenticatedFetch } from '../../apiClient';
+import { authenticatedFetch, workItemFiltersStorageKey } from '../../apiClient';
 import { compareRouteNames } from '../../utils/routeSorting';
 
 const apiBaseUrl = import.meta.env.VITE_API_URL;
@@ -49,6 +49,31 @@ function isFilterField(value: string): value is FilterField {
   return value in filterFieldLabels;
 }
 
+function isWorkItemFilter(value: unknown): value is WorkItemFilter {
+  if (typeof value !== 'object' || value === null) return false;
+
+  const filter = value as Partial<WorkItemFilter>;
+  return (
+    Number.isInteger(filter.id) &&
+    typeof filter.field === 'string' &&
+    isFilterField(filter.field) &&
+    typeof filter.value === 'string' &&
+    typeof filter.isNot === 'boolean'
+  );
+}
+
+function loadWorkItemFilters(): WorkItemFilter[] {
+  const savedFilters = sessionStorage.getItem(workItemFiltersStorageKey);
+  if (!savedFilters) return [];
+
+  try {
+    const parsedFilters: unknown = JSON.parse(savedFilters);
+    return Array.isArray(parsedFilters) ? parsedFilters.filter(isWorkItemFilter) : [];
+  } catch {
+    return [];
+  }
+}
+
 function WorkItemList() {
   const [regions, setRegions] = useState<PokemonRegion[]>([]);
   const [routes, setRoutes] = useState<PokemonRoute[]>([]);
@@ -62,8 +87,10 @@ function WorkItemList() {
   const [sortColumn, setSortColumn] = useState<SortColumn>('id');
   const [sortDirection, setSortDirection] = useState<SortDirection>('ascending');
   const [currentPage, setCurrentPage] = useState(1);
-  const [filters, setFilters] = useState<WorkItemFilter[]>([]);
-  const [nextFilterId, setNextFilterId] = useState(0);
+  const [filters, setFilters] = useState<WorkItemFilter[]>(loadWorkItemFilters);
+  const [nextFilterId, setNextFilterId] = useState(() =>
+    filters.reduce((nextId, filter) => Math.max(nextId, filter.id + 1), 0),
+  );
 
   function getFilterOptions(field: FilterField) {
     switch (field) {
@@ -246,6 +273,10 @@ function WorkItemList() {
       setStatuses(data);
     });
   }, []);
+
+  useEffect(() => {
+    sessionStorage.setItem(workItemFiltersStorageKey, JSON.stringify(filters));
+  }, [filters]);
 
   return (
     <>
